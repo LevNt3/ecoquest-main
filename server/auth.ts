@@ -4,6 +4,75 @@ import type {NextFunction, Request, Response} from 'express';
 const SESSION_COOKIE_NAME = 'ecoquest_session';
 const EPHEMERAL_SECRET = crypto.randomBytes(32).toString('hex');
 
+const LEET_CHAR_MAP: Record<string, string> = {
+  '0': 'o',
+  '1': 'i',
+  '3': 'e',
+  '4': 'a',
+  '5': 's',
+  '7': 't',
+  '@': 'a',
+  $: 's',
+  '!': 'i',
+};
+
+const BLOCKED_USERNAME_TERMS = [
+  'nigg',
+  'niger',
+  'faggot',
+  'retard',
+  'kike',
+  'chink',
+  'spic',
+  'hitler',
+  'nazi',
+  'naci',
+  'fuck',
+  'shit',
+  'bitch',
+  'cunt',
+  'whore',
+  'slut',
+  'dick',
+  'cock',
+  'pussy',
+  'porno',
+  'kurva',
+  'geci',
+  'fasz',
+  'picsa',
+  'bazdmeg',
+  'baszd',
+  'buzi',
+  'cigany',
+  'szar',
+  'ribanc',
+  'segg',
+];
+
+/**
+ * Checks usernames against slurs and severe profanity after case/diacritic/leet-speak normalization.
+ */
+export function isInappropriateUsername(username: string): boolean {
+  const normalized = username
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[013457@$!]/g, (ch) => LEET_CHAR_MAP[ch] ?? ch)
+    .replace(/[^a-z]/g, '');
+
+  const squeezed = normalized.replace(/(.)\1{2,}/g, '$1$1');
+  const singleSqueezed = normalized.replace(/(.)\1+/g, '$1');
+
+  return BLOCKED_USERNAME_TERMS.some((term) => {
+    if (normalized.includes(term) || squeezed.includes(term)) {
+      return true;
+    }
+    const squeezedTerm = term.replace(/(.)\1+/g, '$1');
+    return squeezedTerm.length >= 4 && singleSqueezed.includes(squeezedTerm);
+  });
+}
+
 function getSessionSecret(): string {
   return process.env.SESSION_SECRET || EPHEMERAL_SECRET;
 }

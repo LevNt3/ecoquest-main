@@ -50,6 +50,9 @@ export function ProfileView({onNavigate, onUserSync}: ProfileViewProps) {
 
   useEffect(() => {
     void loadProfile();
+    const onRefresh = () => void loadProfile();
+    window.addEventListener('ecoquest:refresh', onRefresh);
+    return () => window.removeEventListener('ecoquest:refresh', onRefresh);
   }, [loadProfile]);
 
   async function handleSaveProfile(e: React.FormEvent) {
@@ -107,18 +110,18 @@ export function ProfileView({onNavigate, onUserSync}: ProfileViewProps) {
   return (
     <div className="space-y-8">
       {/* Header Summary */}
-      <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6">
-        <div className="flex flex-wrap items-center justify-between gap-6">
-          <div className="flex items-center gap-4">
+      <div className="glass-card rounded-2xl p-4 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 sm:gap-6">
+          <div className="flex min-w-0 max-w-full items-center gap-3 sm:gap-4">
             <div
               aria-hidden="true"
-              className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface-elevated)] font-display text-2xl font-bold text-[var(--accent-primary)]"
+              className="flex h-14 w-14 sm:h-16 sm:w-16 shrink-0 items-center justify-center rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface-elevated)] font-display text-2xl font-bold text-[var(--accent-primary)]"
             >
               {(user.username.slice(0, 1) || 'E').toUpperCase()}
             </div>
-            <div>
-              <h1 className="font-display text-2xl font-bold">{user.username}</h1>
-              <p className="text-xs text-[var(--text-secondary)]">
+            <div className="min-w-0 flex-1">
+              <h1 className="font-display text-xl sm:text-2xl font-bold break-words">{user.username}</h1>
+              <p className="text-xs text-[var(--text-secondary)] break-all sm:break-normal">
                 {user.email} · Szerepkör: {user.role === 'admin' ? 'Adminisztrátor' : 'Felhasználó'}
               </p>
               <p className="mt-1 font-mono-tabular text-xs font-semibold text-[var(--accent-primary)]">
@@ -127,7 +130,7 @@ export function ProfileView({onNavigate, onUserSync}: ProfileViewProps) {
             </div>
           </div>
 
-          <div className="flex items-center gap-6 text-sm">
+          <div className="flex flex-wrap items-center gap-4 sm:gap-6 text-sm">
             <div className="text-center">
               <p key={`comp-${completedCount}`} className="eq-animate-kpi font-mono-tabular text-xl font-bold">
                 {completedCount}
@@ -156,7 +159,7 @@ export function ProfileView({onNavigate, onUserSync}: ProfileViewProps) {
         {/* Edit Profile */}
         <form
           onSubmit={handleSaveProfile}
-          className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 space-y-4 lg:col-span-5"
+          className="glass-card min-w-0 rounded-2xl p-4 sm:p-6 space-y-4 lg:col-span-5"
         >
           <h2 className="font-display text-lg font-semibold">Profil szerkesztése</h2>
 
@@ -187,8 +190,8 @@ export function ProfileView({onNavigate, onUserSync}: ProfileViewProps) {
         </form>
 
         {/* Achievements */}
-        <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 space-y-4 lg:col-span-7">
-          <div className="flex items-center justify-between">
+        <section className="glass-card min-w-0 rounded-2xl p-4 sm:p-6 space-y-4 lg:col-span-7">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-display text-lg font-semibold">Eredmények</h2>
             <span className="font-mono-tabular text-xs text-[var(--text-secondary)]">
               {achievements.filter((a) => a.unlocked).length} / {achievements.length} feloldva
@@ -200,26 +203,26 @@ export function ProfileView({onNavigate, onUserSync}: ProfileViewProps) {
               <div
                 key={ach.id}
                 style={{'--eq-delay': `${Math.min(idx, 7) * 85}ms`} as React.CSSProperties}
-                className={`eq-animate-card rounded-xl border p-3.5 space-y-1 transition-[transform,border-color] duration-200 hover:-translate-y-1 ${
+                className={`eq-animate-card min-w-0 rounded-xl border p-3.5 space-y-1 transition-[transform,border-color] duration-200 hover:-translate-y-1 ${
                   ach.unlocked
                     ? 'border-emerald-500/40 bg-emerald-500/10 hover:border-lime-500/60'
                     : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] opacity-65 hover:border-lime-500/40'
                 }`}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-sm font-semibold">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-flex min-w-0 items-center gap-1.5 text-sm font-semibold break-words">
                     {ach.unlocked ? (
-                      <Trophy className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
+                      <Trophy className="h-4 w-4 shrink-0 text-[var(--accent-primary)]" aria-hidden="true" />
                     ) : (
-                      <Award className="h-4 w-4 text-[var(--text-secondary)]" aria-hidden="true" />
+                      <Award className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" aria-hidden="true" />
                     )}
                     {ach.title}
                   </span>
-                  <span className="font-mono-tabular text-xs text-[var(--accent-primary)]">
+                  <span className="font-mono-tabular text-xs text-[var(--accent-primary)] shrink-0">
                     +{ach.xp_bonus} XP
                   </span>
                 </div>
-                <p className="text-xs text-[var(--text-secondary)]">{ach.description}</p>
+                <p className="text-xs text-[var(--text-secondary)] break-words">{ach.description}</p>
               </div>
             ))}
           </div>
@@ -228,7 +231,7 @@ export function ProfileView({onNavigate, onUserSync}: ProfileViewProps) {
 
       {/* Submission History & Reward Ledger */}
       <div className="grid gap-6 lg:grid-cols-12">
-        <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 space-y-4 lg:col-span-7">
+        <section className="glass-card min-w-0 rounded-2xl p-4 sm:p-6 space-y-4 lg:col-span-7">
           <h2 className="font-display text-lg font-semibold">Küldetések beküldési előzményei</h2>
           {submissions.length === 0 ? (
             <p className="text-sm text-[var(--text-secondary)]">
@@ -244,12 +247,12 @@ export function ProfileView({onNavigate, onUserSync}: ProfileViewProps) {
           ) : (
             <div className="divide-y divide-[var(--border-hairline)]">
               {submissions.map((sub) => (
-                <div key={sub.id} className="flex items-center justify-between gap-4 py-3.5">
-                  <div className="min-w-0 space-y-0.5">
+                <div key={sub.id} className="flex flex-wrap items-center justify-between gap-3 py-3.5">
+                  <div className="min-w-0 flex-1 space-y-0.5">
                     <button
                       type="button"
                       onClick={() => sub.quest_slug && onNavigate('quest-detail', sub.quest_slug)}
-                      className="truncate font-medium text-sm hover:text-[var(--accent-primary)]"
+                      className="block max-w-full truncate text-left font-medium text-sm hover:text-[var(--accent-primary)]"
                     >
                       {sub.quest_title || 'Küldetés'}
                     </button>
@@ -257,7 +260,7 @@ export function ProfileView({onNavigate, onUserSync}: ProfileViewProps) {
                       Időszak: {sub.period_key} · {new Date(sub.created_at).toLocaleDateString('hu-HU')}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <StatusIndicator status={sub.status} />
                     {sub.has_evidence &&
                       (confirmDeleteId === sub.id ? (
@@ -297,7 +300,7 @@ export function ProfileView({onNavigate, onUserSync}: ProfileViewProps) {
           )}
         </section>
 
-        <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 space-y-4 lg:col-span-5">
+        <section className="glass-card min-w-0 rounded-2xl p-4 sm:p-6 space-y-4 lg:col-span-5">
           <h2 className="font-display text-lg font-semibold">Jutalom főkönyv</h2>
           {transactions.length === 0 ? (
             <p className="text-sm text-[var(--text-secondary)]">
@@ -306,8 +309,8 @@ export function ProfileView({onNavigate, onUserSync}: ProfileViewProps) {
           ) : (
             <div className="divide-y divide-[var(--border-hairline)]">
               {transactions.map((tx) => (
-                <div key={tx.id} className="flex items-center justify-between gap-3 py-3 text-xs">
-                  <div className="flex items-center gap-2 min-w-0">
+                <div key={tx.id} className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 py-3 text-xs">
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
                     <CheckCircle2 className="h-3.5 w-3.5 text-[var(--accent-emerald)] shrink-0" aria-hidden="true" />
                     <span className="truncate">{tx.description}</span>
                   </div>

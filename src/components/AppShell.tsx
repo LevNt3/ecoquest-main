@@ -7,6 +7,7 @@ import {
   Settings,
   ShieldCheck,
   ShoppingBag,
+  Trophy,
   User,
 } from 'lucide-react';
 import type {ReactNode} from 'react';
@@ -19,6 +20,7 @@ export type AppRoute =
   | 'dashboard'
   | 'quests'
   | 'quest-detail'
+  | 'leaderboard'
   | 'profile'
   | 'shop'
   | 'settings'
@@ -32,15 +34,26 @@ interface AppShellProps {
   children: ReactNode;
 }
 
+function AmbientDepthLayer() {
+  return (
+    <div aria-hidden="true" className="fixed inset-0 -z-10 pointer-events-none overflow-hidden">
+      <div className="eq-ambient-orb-emerald absolute -top-24 -left-24 h-80 w-80 sm:h-[28rem] sm:w-[28rem] rounded-full" />
+      <div className="eq-ambient-orb-lime absolute top-1/3 -right-28 h-72 w-72 sm:h-[26rem] sm:w-[26rem] rounded-full" />
+      <div className="eq-ambient-orb-teal absolute -bottom-28 left-1/4 h-80 w-80 sm:h-[28rem] sm:w-[28rem] rounded-full" />
+    </div>
+  );
+}
+
 export function AppShell({route, user, onNavigate, onLogout, children}: AppShellProps) {
   const isPublic = !user || route === 'landing' || route === 'login' || route === 'signup';
 
   if (isPublic) {
     return (
-      <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      <div className="relative isolate min-h-[100dvh] w-full max-w-full overflow-x-clip text-[var(--text-primary)]">
+        <AmbientDepthLayer />
         {/* Strict 3-zone Top Bar Contract */}
-        <header className="sticky top-0 z-30 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]/90 backdrop-blur-md">
-          <div className="mx-auto flex max-w-7xl items-center justify-between gap-8 px-4 py-3.5 sm:px-6">
+        <header className="glass-nav sticky top-0 z-30 border-b pt-[env(safe-area-inset-top)]">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 sm:gap-8 px-4 py-3.5 sm:px-6">
             <button
               type="button"
               onClick={() => onNavigate('landing')}
@@ -133,6 +146,7 @@ export function AppShell({route, user, onNavigate, onLogout, children}: AppShell
   const navItems: Array<{id: AppRoute; label: string; icon: typeof LayoutDashboard}> = [
     {id: 'dashboard', label: 'Irányítópult', icon: LayoutDashboard},
     {id: 'quests', label: 'Küldetések', icon: Compass},
+    {id: 'leaderboard', label: 'Ranglista', icon: Trophy},
     {id: 'shop', label: 'Bolt', icon: ShoppingBag},
     {id: 'profile', label: 'Profil', icon: User},
     {id: 'settings', label: 'Beállítások', icon: Settings},
@@ -145,9 +159,10 @@ export function AppShell({route, user, onNavigate, onLogout, children}: AppShell
   const activeNavId: AppRoute = route === 'quest-detail' ? 'quests' : route;
 
   return (
-    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] lg:flex">
+    <div className="relative isolate min-h-[100dvh] w-full max-w-full overflow-x-clip text-[var(--text-primary)] lg:flex">
+      <AmbientDepthLayer />
       {/* Desktop Left Sidebar */}
-      <aside className="hidden lg:flex lg:w-60 lg:flex-col lg:fixed lg:inset-y-0 border-r border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+      <aside className="glass-nav hidden lg:flex lg:w-60 lg:flex-col lg:fixed lg:inset-y-0 border-r">
         <div className="flex items-center gap-2.5 px-6 py-5 border-b border-[var(--border-hairline)]">
           <Leaf className="h-5 w-5 text-[var(--accent-primary)]" aria-hidden="true" />
           <button
@@ -214,9 +229,9 @@ export function AppShell({route, user, onNavigate, onLogout, children}: AppShell
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 lg:pl-60 flex flex-col min-h-screen">
-        {/* Compact Mobile Top Header (52px) */}
-        <header className="sticky top-0 z-30 flex lg:hidden h-13 items-center justify-between gap-4 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]/90 backdrop-blur-md px-4">
+      <div className="flex-1 min-w-0 max-w-full lg:pl-60 flex flex-col min-h-screen">
+        {/* Compact Mobile Top Header (52px + safe-area top) */}
+        <header className="glass-nav sticky top-0 z-30 flex lg:hidden min-h-[calc(3.25rem+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] items-center justify-between gap-4 border-b px-4">
           <button
             type="button"
             onClick={() => onNavigate('dashboard')}
@@ -246,21 +261,22 @@ export function AppShell({route, user, onNavigate, onLogout, children}: AppShell
           </div>
         </header>
 
-        <main className="flex-1 mx-auto w-full max-w-7xl px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:py-8 lg:pb-10">
+        <main className="flex-1 mx-auto w-full max-w-7xl min-w-0 px-4 py-6 pb-28 sm:px-6 lg:px-8 lg:py-8 lg:pb-10">
           <div key={route} className="eq-animate-view">
             {children}
           </div>
         </main>
       </div>
 
-      {/* Mobile Bottom Thumb-Zone Navigation (64px) */}
+      {/* Floating Glass Pill Mobile Bottom Navigation */}
       <nav
         aria-label="Mobil navigáció"
-        className="fixed bottom-0 left-0 right-0 z-40 grid grid-cols-5 h-16 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 backdrop-blur-md lg:hidden"
+        className="glass-pill fixed left-3 right-3 bottom-[calc(0.625rem+env(safe-area-inset-bottom))] z-40 grid grid-cols-6 rounded-3xl px-1 py-1.5 lg:hidden"
       >
         {[
           {id: 'dashboard' as AppRoute, label: 'Főoldal', icon: LayoutDashboard},
           {id: 'quests' as AppRoute, label: 'Küldetések', icon: Compass},
+          {id: 'leaderboard' as AppRoute, label: 'Ranglista', icon: Trophy},
           {id: 'shop' as AppRoute, label: 'Bolt', icon: ShoppingBag},
           {id: 'profile' as AppRoute, label: 'Profil', icon: User},
           {id: 'settings' as AppRoute, label: 'Beállítások', icon: Settings},
@@ -273,15 +289,15 @@ export function AppShell({route, user, onNavigate, onLogout, children}: AppShell
               type="button"
               aria-current={isActive ? 'page' : undefined}
               onClick={() => onNavigate(item.id)}
-              className={`eq-interactive-btn flex flex-col items-center justify-center min-h-[44px] ${
-                isActive ? 'text-[var(--accent-primary)]' : 'text-[var(--text-secondary)]'
+              className={`eq-interactive-btn flex flex-col items-center justify-center min-h-[48px] rounded-2xl ${
+                isActive ? 'bg-lime-500/15 text-[var(--accent-primary)]' : 'text-[var(--text-secondary)]'
               }`}
             >
               <Icon
                 className={`h-5 w-5 transition-transform duration-150 ${isActive ? 'scale-105' : ''}`}
                 aria-hidden="true"
               />
-              <span className="mt-1 text-[10px] font-medium tracking-tight">{item.label}</span>
+              <span className="mt-1 max-w-full truncate px-0.5 text-[10px] font-medium tracking-tight">{item.label}</span>
             </button>
           );
         })}

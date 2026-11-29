@@ -14,6 +14,16 @@
   --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
   --font-body: "DM Sans", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --glass-bg: rgba(255, 255, 255, 0.72);
+  --glass-bg-strong: rgba(255, 255, 255, 0.84);
+  --glass-bg-button: rgba(255, 255, 255, 0.62);
+  --glass-fallback: rgba(255, 255, 255, 0.95);
+  --glass-fallback-strong: rgba(255, 255, 255, 0.97);
+  --glass-border: rgba(15, 23, 42, 0.12);
+  --glass-rim: rgba(255, 255, 255, 0.85);
+  --glass-orb-emerald: rgba(16, 185, 129, 0.16);
+  --glass-orb-lime: rgba(132, 204, 22, 0.14);
+  --glass-orb-teal: rgba(20, 184, 166, 0.13);
 }
 
 .dark {
@@ -26,14 +36,60 @@
   --accent-primary: #84cc16;
   --accent-primary-fg: #061109;
   --accent-emerald: #10b981;
+  --glass-bg: rgba(14, 25, 20, 0.62);
+  --glass-bg-strong: rgba(11, 20, 16, 0.78);
+  --glass-bg-button: rgba(22, 38, 30, 0.56);
+  --glass-fallback: rgba(14, 23, 19, 0.95);
+  --glass-fallback-strong: rgba(11, 19, 15, 0.97);
+  --glass-border: rgba(255, 255, 255, 0.18);
+  --glass-rim: rgba(255, 255, 255, 0.28);
+  --glass-orb-emerald: rgba(16, 185, 129, 0.18);
+  --glass-orb-lime: rgba(132, 204, 22, 0.14);
+  --glass-orb-teal: rgba(20, 184, 166, 0.15);
 }
 
 @layer base {
   html {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: none;
     font-family: var(--font-body);
     background-color: var(--bg-canvas);
     color: var(--text-primary);
     scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body,
+  #root {
+    width: 100%;
+    max-width: 100%;
+    min-height: 100dvh;
+    overflow-x: clip;
+    overscroll-behavior-y: none;
+  }
+
+  body {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  * {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  *::-webkit-scrollbar {
+    display: none;
+  }
+
+  input,
+  textarea {
+    user-select: text;
+    -webkit-user-select: text;
   }
 
   h1, h2, h3, h4, .font-display {
@@ -144,6 +200,63 @@
 
 .eq-interactive-btn:active:not(:disabled) {
   transform: scale(0.95);
+}
+
+/* Liquid Glass Surfaces (<=18px blur for 60fps Android WebView) */
+.glass-card {
+  background-color: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: inset 0 1px 0 0 var(--glass-rim);
+  -webkit-backdrop-filter: blur(16px) saturate(165%);
+  backdrop-filter: blur(16px) saturate(165%);
+}
+
+.glass-nav {
+  background-color: var(--glass-bg-strong);
+  border-color: var(--glass-border);
+  box-shadow: inset 0 1px 0 0 var(--glass-rim);
+  -webkit-backdrop-filter: blur(16px) saturate(165%);
+  backdrop-filter: blur(16px) saturate(165%);
+}
+
+.glass-pill {
+  background-color: var(--glass-bg-strong);
+  border: 1px solid var(--glass-border);
+  box-shadow: inset 0 1px 0 0 var(--glass-rim);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  backdrop-filter: blur(18px) saturate(170%);
+}
+
+.glass-button {
+  background-color: var(--glass-bg-button);
+  border: 1px solid var(--glass-border);
+  box-shadow: inset 0 1px 0 0 var(--glass-rim);
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
+  backdrop-filter: blur(12px) saturate(150%);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-card,
+  .glass-button {
+    background-color: var(--glass-fallback);
+  }
+
+  .glass-nav,
+  .glass-pill {
+    background-color: var(--glass-fallback-strong);
+  }
+}
+
+.eq-ambient-orb-emerald {
+  background: radial-gradient(circle, var(--glass-orb-emerald) 0%, transparent 70%);
+}
+
+.eq-ambient-orb-lime {
+  background: radial-gradient(circle, var(--glass-orb-lime) 0%, transparent 70%);
+}
+
+.eq-ambient-orb-teal {
+  background: radial-gradient(circle, var(--glass-orb-teal) 0%, transparent 70%);
 }
 
 @media (prefers-reduced-motion: reduce) {

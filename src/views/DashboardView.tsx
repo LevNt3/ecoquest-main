@@ -32,6 +32,13 @@ export function DashboardView({onNavigate, onUserSync}: DashboardViewProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [barMounted, setBarMounted] = useState(false);
+  const [refreshTick, setRefreshTick] = useState(0);
+
+  useEffect(() => {
+    const onRefresh = () => setRefreshTick((t) => t + 1);
+    window.addEventListener('ecoquest:refresh', onRefresh);
+    return () => window.removeEventListener('ecoquest:refresh', onRefresh);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -56,7 +63,7 @@ export function DashboardView({onNavigate, onUserSync}: DashboardViewProps) {
     return () => {
       active = false;
     };
-  }, [onUserSync]);
+  }, [onUserSync, refreshTick]);
 
   if (loading) {
     return (
@@ -89,9 +96,9 @@ export function DashboardView({onNavigate, onUserSync}: DashboardViewProps) {
     <div className="space-y-8">
       {/* Header + Quick Action */}
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
+        <div className="min-w-0 max-w-full">
           <p className="text-xs text-[var(--text-secondary)]">UTC nap: {data.todayUtc}</p>
-          <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
+          <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl break-words">
             Üdv újra, {user.username}!
           </h1>
         </div>
@@ -114,7 +121,7 @@ export function DashboardView({onNavigate, onUserSync}: DashboardViewProps) {
           onClick={() => onNavigate('profile')}
           aria-label="Szintfejlődés részletei: profil és jelvények megnyitása"
           style={{'--eq-delay': '0ms'} as React.CSSProperties}
-          className="eq-animate-card group flex w-full flex-col gap-3 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 text-left transition-[transform,border-color] duration-200 hover:-translate-y-1 hover:border-lime-500/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-500 active:translate-y-0"
+          className="glass-card eq-animate-card group flex w-full flex-col gap-3 rounded-2xl p-5 text-left transition-[transform,border-color] duration-200 hover:-translate-y-1 hover:border-lime-500/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-500 active:translate-y-0"
         >
           <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
             <span>Szintfejlődés</span>
@@ -125,7 +132,7 @@ export function DashboardView({onNavigate, onUserSync}: DashboardViewProps) {
               {levelProgress.level}. szint
             </span>
           </div>
-          <div className="flex items-baseline justify-between">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
             <span key={`xp-${user.xp}`} className="eq-animate-kpi font-mono-tabular text-2xl font-bold">
               {user.xp} XP
             </span>
@@ -155,7 +162,7 @@ export function DashboardView({onNavigate, onUserSync}: DashboardViewProps) {
           onClick={() => onNavigate('shop')}
           aria-label="EcoPoints egyenleg: jutalombolt megnyitása"
           style={{'--eq-delay': '90ms'} as React.CSSProperties}
-          className="eq-animate-card group flex w-full flex-col gap-2 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 text-left transition-[transform,border-color] duration-200 hover:-translate-y-1 hover:border-lime-500/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-500 active:translate-y-0"
+          className="glass-card eq-animate-card group flex w-full flex-col gap-2 rounded-2xl p-5 text-left transition-[transform,border-color] duration-200 hover:-translate-y-1 hover:border-lime-500/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-500 active:translate-y-0"
         >
           <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
             <span>EcoPoints egyenleg</span>
@@ -181,7 +188,7 @@ export function DashboardView({onNavigate, onUserSync}: DashboardViewProps) {
           onClick={() => onNavigate('quests')}
           aria-label="Napi sorozat: napi küldetések megnyitása"
           style={{'--eq-delay': '180ms'} as React.CSSProperties}
-          className="eq-animate-card group flex w-full flex-col gap-2 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 text-left transition-[transform,border-color] duration-200 hover:-translate-y-1 hover:border-lime-500/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-500 active:translate-y-0"
+          className="glass-card eq-animate-card group flex w-full flex-col gap-2 rounded-2xl p-5 text-left transition-[transform,border-color] duration-200 hover:-translate-y-1 hover:border-lime-500/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-500 active:translate-y-0"
         >
           <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
             <span>Napi sorozat</span>
@@ -206,8 +213,8 @@ export function DashboardView({onNavigate, onUserSync}: DashboardViewProps) {
       {/* Main Workspace Grid */}
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Today's Quests */}
-        <section className="space-y-4 lg:col-span-7">
-          <div className="flex items-center justify-between">
+        <section className="min-w-0 space-y-4 lg:col-span-7">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-display text-lg font-semibold">Mai napi küldetések</h2>
             <button
               type="button"
@@ -218,16 +225,16 @@ export function DashboardView({onNavigate, onUserSync}: DashboardViewProps) {
             </button>
           </div>
 
-          <div className="divide-y divide-[var(--border-hairline)] rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+          <div className="glass-card divide-y divide-[var(--border-hairline)] rounded-2xl">
             {dailyQuests.map((quest, idx) => (
               <button
                 key={quest.id}
                 type="button"
                 style={{'--eq-delay': `${idx * 80}ms`} as React.CSSProperties}
                 onClick={() => onNavigate('quest-detail', quest.slug)}
-                className="eq-animate-card group flex w-full items-center justify-between gap-4 px-5 py-4 text-left hover:bg-[var(--bg-surface-elevated)]/70 transition-[transform,background-color] duration-200 active:scale-[0.98] first:rounded-t-2xl last:rounded-b-2xl"
+                className="eq-animate-card group flex w-full flex-wrap sm:flex-nowrap items-center justify-between gap-3 px-4 sm:px-5 py-4 text-left hover:bg-[var(--bg-surface-elevated)]/70 transition-[transform,background-color] duration-200 active:scale-[0.98] first:rounded-t-2xl last:rounded-b-2xl"
               >
-                <div className="min-w-0 space-y-1">
+                <div className="min-w-0 flex-1 space-y-1">
                   <p className="text-xs text-[var(--text-secondary)]">
                     {formatCategoryLabel(quest.category)} · {quest.estimated_minutes} perc
                   </p>
@@ -238,7 +245,7 @@ export function DashboardView({onNavigate, onUserSync}: DashboardViewProps) {
                     +{quest.xp_reward} XP · +{quest.eco_points_reward} pont
                   </p>
                 </div>
-                <div className="flex items-center gap-3 shrink-0">
+                <div className="flex items-center gap-2 sm:gap-3 shrink-0">
                   <StatusIndicator status={quest.user_status || 'available'} />
                   <ArrowRight
                     className="h-4 w-4 text-[var(--text-secondary)] transition-transform duration-150 group-hover:translate-x-1 group-hover:text-[var(--accent-primary)]"
@@ -251,21 +258,21 @@ export function DashboardView({onNavigate, onUserSync}: DashboardViewProps) {
         </section>
 
         {/* Weekly Activity + Recent Achievements */}
-        <div className="space-y-6 lg:col-span-5">
-          <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-4">
-            <div className="flex items-center justify-between">
+        <div className="min-w-0 space-y-6 lg:col-span-5">
+          <section className="glass-card rounded-2xl p-4 sm:p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-display text-base font-semibold">Heti aktivitás</h2>
               <span className="font-mono-tabular text-xs text-[var(--text-secondary)]">
                 Elmúlt 7 nap
               </span>
             </div>
-            <div className="grid grid-cols-7 gap-2">
+            <div className="grid grid-cols-7 gap-1 sm:gap-2">
               {weeklyActivity.map((day) => {
                 const active = day.completed > 0;
                 return (
-                  <div key={day.date} className="flex flex-col items-center gap-2">
+                  <div key={day.date} className="min-w-0 flex flex-col items-center gap-2">
                     <div
-                      className={`flex h-10 w-full items-center justify-center rounded-xl border text-xs font-mono-tabular font-semibold ${
+                      className={`flex h-9 sm:h-10 w-full items-center justify-center rounded-xl border text-xs font-mono-tabular font-semibold ${
                         active
                           ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
                           : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]'
@@ -280,8 +287,8 @@ export function DashboardView({onNavigate, onUserSync}: DashboardViewProps) {
             </div>
           </section>
 
-          <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-4">
-            <div className="flex items-center justify-between">
+          <section className="glass-card rounded-2xl p-4 sm:p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-display text-base font-semibold">Legutóbbi eredmények</h2>
               <button
                 type="button"
@@ -293,14 +300,9 @@ export function DashboardView({onNavigate, onUserSync}: DashboardViewProps) {
             </div>
 
             {unlockedAchievements.length === 0 ? (
-              <div className="flex items-center gap-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
-                <img
-                  src="/src/assets/images/badge_forest_guardian_1795617620663.jpg"
-                  alt="Erdőőrző eredmény jelvény"
-                  referrerPolicy="no-referrer"
-                  className="h-12 w-12 rounded-xl object-cover shrink-0"
-                />
-                <div className="space-y-1">
+              <div className="flex items-center gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
+                <Trophy className="h-5 w-5 text-[var(--accent-primary)] shrink-0" aria-hidden="true" />
+                <div className="min-w-0 space-y-1">
                   <p className="text-sm font-semibold">Oldd fel az első jelvényed</p>
                   <p className="text-xs text-[var(--text-secondary)]">
                     Teljesíts bármely napi küldetést az Első hajtás (+25 bónusz XP) megszerzéséhez.

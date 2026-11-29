@@ -111,7 +111,7 @@ export function ShopView({user}: ShopViewProps) {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-5 py-3">
+        <div className="glass-pill rounded-2xl px-5 py-3">
           <p className="text-xs text-[var(--text-secondary)]">EcoPoints egyenleged</p>
           <p className="font-mono-tabular text-xl font-bold text-[var(--accent-primary)]">
             {user.eco_points} pont
@@ -135,7 +135,7 @@ export function ShopView({user}: ShopViewProps) {
             <div
               key={item.id}
               style={{'--eq-delay': `${PLACEHOLDER_REWARDS.indexOf(item) * 85}ms`} as React.CSSProperties}
-              className="eq-animate-card flex flex-col justify-between rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 space-y-4 transition-[transform,border-color] duration-200 hover:-translate-y-1 hover:border-lime-500/60"
+              className="glass-card eq-animate-card flex flex-col justify-between rounded-2xl p-6 space-y-4 transition-[transform,border-color] duration-200 hover:-translate-y-1 hover:border-lime-500/60"
             >
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
@@ -155,7 +155,7 @@ export function ShopView({user}: ShopViewProps) {
               <button
                 type="button"
                 onClick={() => openRewardModal(item)}
-                className="eq-interactive-btn min-h-[42px] w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-2 text-xs font-semibold hover:border-lime-500/40 hover:bg-[var(--bg-surface-elevated)]"
+                className="glass-button eq-interactive-btn min-h-[42px] w-full rounded-xl px-4 py-2 text-xs font-semibold hover:border-lime-500/40 hover:bg-[var(--bg-surface-elevated)]"
               >
                 {canAfford ? 'Jutalom előnézete (Hamarosan)' : `Még ${item.cost - user.eco_points} pont szükséges`}
               </button>
@@ -174,7 +174,7 @@ export function ShopView({user}: ShopViewProps) {
           }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
         >
-          <div className="eq-animate-banner w-full max-w-md rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 space-y-4">
+          <div className="glass-pill eq-animate-banner w-full max-w-md rounded-2xl p-6 space-y-4">
             <h3 id="shop-modal-title" className="font-display text-lg font-semibold">
               {selectedReward.title}
             </h3>

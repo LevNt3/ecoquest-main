@@ -1,8 +1,9 @@
-import {CheckCircle2, Loader2, Pencil, Plus, ShieldCheck, XCircle} from 'lucide-react';
+import {CheckCircle2, Loader2, Pencil, Plus, ShieldCheck, Trash2, XCircle} from 'lucide-react';
 import {useCallback, useEffect, useState} from 'react';
 import {StatusIndicator} from '../components/StatusBadge';
 import {
   apiFetch,
+  apiUrl,
   formatCategoryLabel,
   formatDifficultyLabel,
   formatQuestTypeLabel,
@@ -16,11 +17,30 @@ import {
   type QuestSubmission,
 } from '../shared/types';
 
-export function AdminView() {
-  const [tab, setTab] = useState<'queue' | 'quests'>('queue');
+interface AdminUserItem {
+  id: string;
+  username: string;
+  email: string;
+  role: 'user' | 'admin';
+  xp: number;
+  level: number;
+  eco_points: number;
+  current_streak: number;
+  completed_count: number;
+  created_at: string;
+}
+
+interface AdminViewProps {
+  currentUserId: string;
+}
+
+export function AdminView({currentUserId}: AdminViewProps) {
+  const [tab, setTab] = useState<'queue' | 'quests' | 'users'>('queue');
   const [statusFilter, setStatusFilter] = useState<'needs_review' | 'all'>('needs_review');
   const [submissions, setSubmissions] = useState<QuestSubmission[]>([]);
   const [quests, setQuests] = useState<QuestItem[]>([]);
+  const [users, setUsers] = useState<AdminUserItem[]>([]);
+  const [confirmDeleteUserId, setConfirmDeleteUserId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reviewReasons, setReviewReasons] = useState<Record<string, string>>({});
@@ -76,14 +96,16 @@ export function AdminView() {
     setLoading(true);
     setError(null);
     try {
-      const [subsRes, questsRes] = await Promise.all([
-        apiFetch<{submissions: QuestSubmission[]}>(
+      const [subsRes, questsRes, usersRes] = await Promise.all([
+        apiFetch<{submissions?: QuestSubmission[]}>(
           `/api/admin/submissions?status=${statusFilter}`,
         ),
-        apiFetch<{quests: QuestItem[]}>('/api/admin/quests'),
+        apiFetch<{quests?: QuestItem[]}>('/api/admin/quests'),
+        apiFetch<{users?: AdminUserItem[]}>('/api/admin/users').catch(() => ({users: []})),
       ]);
-      setSubmissions(subsRes.submissions);
-      setQuests(questsRes.quests);
+      setSubmissions(Array.isArray(subsRes?.submissions) ? subsRes.submissions : []);
+      setQuests(Array.isArray(questsRes?.quests) ? questsRes.quests : []);
+      setUsers(Array.isArray(usersRes?.users) ? usersRes.users : []);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Adminisztrátori hozzáférés sikertelen');
     } finally {
@@ -210,6 +232,23 @@ export function AdminView() {
     }
   }
 
+  async function handleDeleteUser(userId: string) {
+    setBusyId(`user:${userId}`);
+    setError(null);
+    try {
+      await apiFetch(`/api/admin/users/${encodeURIComponent(userId)}`, {
+        method: 'DELETE',
+      });
+      setConfirmDeleteUserId(null);
+      window.dispatchEvent(new Event('ecoquest:refresh'));
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Nem sikerült törölni a felhasználót');
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -223,7 +262,7 @@ export function AdminView() {
           </div>
         </div>
 
-        <div className="flex items-center gap-1 rounded-xl bg-[var(--bg-surface)] p-1 border border-[var(--border-hairline)]">
+        <div className="glass-pill flex flex-wrap items-center gap-1 rounded-xl p-1">
           <button
             type="button"
             onClick={() => setTab('queue')}
@@ -246,6 +285,17 @@ export function AdminView() {
           >
             Küldetéskezelő ({quests.length})
           </button>
+          <button
+            type="button"
+            onClick={() => setTab('users')}
+            className={`min-h-[38px] rounded-lg px-4 py-1.5 text-xs font-semibold transition-colors ${
+              tab === 'users'
+                ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]'
+                : 'text-[var(--text-secondary)]'
+            }`}
+          >
+            Felhasználók ({users.length})
+          </button>
         </div>
       </div>
 
@@ -267,7 +317,7 @@ export function AdminView() {
               className={`min-h-[36px] rounded-lg px-3 py-1.5 text-xs font-medium border ${
                 statusFilter === 'needs_review'
                   ? 'border-amber-500/40 bg-amber-500/15 text-amber-800 dark:text-amber-300'
-                  : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
+                  : 'glass-button text-[var(--text-secondary)]'
               }`}
             >
               Felülvizsgálatra vár
@@ -278,7 +328,7 @@ export function AdminView() {
               className={`min-h-[36px] rounded-lg px-3 py-1.5 text-xs font-medium border ${
                 statusFilter === 'all'
                   ? 'border-lime-500/40 bg-lime-500/15 text-[var(--accent-primary)]'
-                  : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
+                  : 'glass-button text-[var(--text-secondary)]'
               }`}
             >
               Összes beküldés
@@ -288,7 +338,7 @@ export function AdminView() {
           {loading ? (
             <div className="h-48 rounded-2xl bg-[var(--bg-surface)] animate-pulse" />
           ) : submissions.length === 0 ? (
-            <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-10 text-center text-sm text-[var(--text-secondary)]">
+            <div className="glass-card rounded-2xl p-10 text-center text-sm text-[var(--text-secondary)]">
               Nincs beküldés ebben a szűrőben.
             </div>
           ) : (
@@ -296,21 +346,23 @@ export function AdminView() {
               {submissions.map((sub) => (
                 <div
                   key={sub.id}
-                  className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-4"
+                  className="glass-card min-w-0 rounded-2xl p-5 space-y-4"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-xs text-[var(--text-secondary)]">
-                        {sub.username} · Időszak: {sub.period_key}
+                        {sub.username || 'Törölt felhasználó'} · Időszak: {sub.period_key || '-'}
                       </p>
-                      <h2 className="font-display text-base font-semibold">{sub.quest_title}</h2>
+                      <h2 className="font-display text-base font-semibold">
+                        {sub.quest_title || 'Törölt küldetés'}
+                      </h2>
                     </div>
                     <StatusIndicator status={sub.status} />
                   </div>
 
                   {sub.has_evidence ? (
                     <img
-                      src={`/api/submissions/${sub.id}/evidence`}
+                      src={apiUrl(`/api/submissions/${sub.id}/evidence`)}
                       alt="Felülvizsgálatra beküldött bizonyíték"
                       className="max-h-56 w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] object-contain"
                     />
@@ -327,9 +379,9 @@ export function AdminView() {
                   {sub.ai_result && (
                     <div className="rounded-xl bg-[var(--bg-canvas)] p-3 text-xs space-y-1">
                       <p className="font-semibold">
-                        AI megjegyzés ({Math.round(sub.ai_result.confidence * 100)}%)
+                        AI megjegyzés ({Math.round(Number(sub.ai_result.confidence ?? 0) * 100)}%)
                       </p>
-                      <p className="text-[var(--text-secondary)]">{sub.ai_result.summary}</p>
+                      <p className="text-[var(--text-secondary)]">{sub.ai_result.summary || ''}</p>
                     </div>
                   )}
 
@@ -380,7 +432,7 @@ export function AdminView() {
             </div>
           )}
         </div>
-      ) : (
+      ) : tab === 'quests' ? (
         <div className="space-y-4">
           <div className="flex justify-end">
             <button
@@ -396,7 +448,7 @@ export function AdminView() {
           {showCreate && (
             <form
               onSubmit={handleCreateQuest}
-              className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 grid gap-4 sm:grid-cols-2"
+              className="glass-card rounded-2xl p-4 sm:p-6 grid gap-4 sm:grid-cols-2"
             >
               <div className="space-y-1.5">
                 <label htmlFor="create-quest-slug" className="block text-xs font-medium text-[var(--text-secondary)]">
@@ -572,12 +624,12 @@ export function AdminView() {
             </form>
           )}
 
-          <div className="divide-y divide-[var(--border-hairline)] rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+          <div className="glass-card divide-y divide-[var(--border-hairline)] rounded-2xl">
             {quests.map((q) => (
               <div key={q.id} className="p-4 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-4">
-                  <div className="space-y-0.5">
-                    <p className="font-display text-sm font-semibold">{q.title}</p>
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="font-display text-sm font-semibold">{q.title || 'Névtelen küldetés'}</p>
                     <p className="text-xs text-[var(--text-secondary)]">
                       {formatCategoryLabel(q.category)} · {formatQuestTypeLabel(q.quest_type)} · +{q.xp_reward} XP · +
                       {q.eco_points_reward} pont · {q.estimated_minutes} perc
@@ -587,7 +639,7 @@ export function AdminView() {
                     <button
                       type="button"
                       onClick={() => startEditingQuest(q)}
-                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1 text-xs font-semibold text-[var(--text-primary)] hover:border-lime-500/40"
+                      className="glass-button inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-semibold text-[var(--text-primary)] hover:border-lime-500/40"
                     >
                       <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>{editingQuestId === q.id ? 'Bezárás' : 'Szerkesztés'}</span>
@@ -821,6 +873,82 @@ export function AdminView() {
               </div>
             ))}
           </div>
+        </div>
+      ) : (
+        <div className="glass-card divide-y divide-[var(--border-hairline)] rounded-2xl">
+          {users.length === 0 ? (
+            <p className="p-6 text-sm text-[var(--text-secondary)]">Nincsenek regisztrált felhasználók.</p>
+          ) : (
+            users.map((u) => {
+              const isSelf = u.id === currentUserId;
+              const isConfirming = confirmDeleteUserId === u.id;
+              const isDeleting = busyId === `user:${u.id}`;
+              return (
+                <div
+                  key={u.id}
+                  className="flex flex-wrap items-center justify-between gap-3 p-4"
+                >
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="truncate font-display text-sm font-semibold">
+                        {u.username || 'Névtelen'}
+                      </span>
+                      {u.role === 'admin' && (
+                        <span className="rounded-md border border-emerald-500/40 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 shrink-0">
+                          Admin
+                        </span>
+                      )}
+                      {isSelf && (
+                        <span className="rounded-md bg-[var(--accent-primary)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--accent-primary-fg)] shrink-0">
+                          Te
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-[var(--text-secondary)] break-all sm:break-normal">
+                      {u.email || ''}
+                    </p>
+                    <p className="font-mono-tabular text-xs text-[var(--text-secondary)]">
+                      {Number(u.level ?? 1)}. szint · {Number(u.xp ?? 0)} XP · {Number(u.completed_count ?? 0)} teljesített küldetés
+                    </p>
+                  </div>
+
+                  {!isSelf && (
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      {isConfirming ? (
+                        <>
+                          <button
+                            type="button"
+                            disabled={isDeleting}
+                            onClick={() => void handleDeleteUser(u.id)}
+                            className="min-h-[36px] rounded-lg bg-rose-600 px-3 py-1 text-xs font-semibold text-white hover:bg-rose-500 disabled:opacity-50"
+                          >
+                            {isDeleting ? 'Törlés...' : 'Megerősítés'}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isDeleting}
+                            onClick={() => setConfirmDeleteUserId(null)}
+                            className="glass-button min-h-[36px] rounded-lg px-3 py-1 text-xs font-medium text-[var(--text-secondary)]"
+                          >
+                            Mégse
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteUserId(u.id)}
+                          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-1 text-xs font-semibold text-rose-700 dark:text-rose-400 hover:bg-rose-500/20"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Törlés</span>
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          )}
         </div>
       )}
     </div>

@@ -28,6 +28,13 @@ export function QuestExplorerView({onNavigate}: QuestExplorerViewProps) {
   const [category, setCategory] = useState<string>('all');
   const [questType, setQuestType] = useState<string>('all');
   const [difficulty, setDifficulty] = useState<string>('all');
+  const [refreshTick, setRefreshTick] = useState(0);
+
+  useEffect(() => {
+    const onRefresh = () => setRefreshTick((t) => t + 1);
+    window.addEventListener('ecoquest:refresh', onRefresh);
+    return () => window.removeEventListener('ecoquest:refresh', onRefresh);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -46,7 +53,7 @@ export function QuestExplorerView({onNavigate}: QuestExplorerViewProps) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [refreshTick]);
 
   const filteredQuests = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -73,7 +80,7 @@ export function QuestExplorerView({onNavigate}: QuestExplorerViewProps) {
       </div>
 
       {/* Search & Filters */}
-      <div className="space-y-4 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-5">
+      <div className="glass-card space-y-4 rounded-2xl p-4 sm:p-5">
         <div className="grid gap-3 sm:grid-cols-12">
           <div className="relative sm:col-span-6">
             <Search
@@ -157,7 +164,7 @@ export function QuestExplorerView({onNavigate}: QuestExplorerViewProps) {
           {error}
         </div>
       ) : filteredQuests.length === 0 ? (
-        <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-10 text-center space-y-3">
+        <div className="glass-card rounded-2xl p-10 text-center space-y-3">
           <Leaf className="mx-auto h-7 w-7 text-[var(--text-secondary)]" aria-hidden="true" />
           <p className="font-display text-base font-semibold">Nincs a szűrőknek megfelelő küldetés</p>
           <button
@@ -168,7 +175,7 @@ export function QuestExplorerView({onNavigate}: QuestExplorerViewProps) {
               setQuestType('all');
               setDifficulty('all');
             }}
-            className="min-h-[40px] rounded-xl border border-[var(--border-hairline)] px-4 py-2 text-xs font-semibold hover:bg-[var(--bg-surface-elevated)] transition-colors"
+            className="glass-button min-h-[40px] rounded-xl px-4 py-2 text-xs font-semibold hover:bg-[var(--bg-surface-elevated)] transition-colors"
           >
             Szűrők visszaállítása
           </button>
@@ -181,7 +188,7 @@ export function QuestExplorerView({onNavigate}: QuestExplorerViewProps) {
               type="button"
               style={{'--eq-delay': `${Math.min(idx, 8) * 85}ms`} as React.CSSProperties}
               onClick={() => onNavigate('quest-detail', quest.slug)}
-              className="eq-animate-card group flex flex-col justify-between rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 text-left transition-[transform,border-color,background-color] duration-200 hover:-translate-y-1 hover:border-lime-500/60 hover:bg-[var(--bg-surface-elevated)]/45 active:scale-95"
+              className="glass-card eq-animate-card group flex flex-col justify-between rounded-2xl p-5 text-left transition-[transform,border-color,background-color] duration-200 hover:-translate-y-1 hover:border-lime-500/60 hover:bg-[var(--bg-surface-elevated)]/45 active:scale-95"
             >
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">

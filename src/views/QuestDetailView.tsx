@@ -14,6 +14,7 @@ import type {AppRoute} from '../components/AppShell';
 import {StatusIndicator} from '../components/StatusBadge';
 import {
   apiFetch,
+  apiUrl,
   compressImageToDataUrl,
   formatCategoryLabel,
   formatDifficultyLabel,
@@ -78,6 +79,9 @@ export function QuestDetailView({slug, onNavigate, onUserSync}: QuestDetailViewP
 
   useEffect(() => {
     void loadQuest();
+    const onRefresh = () => void loadQuest();
+    window.addEventListener('ecoquest:refresh', onRefresh);
+    return () => window.removeEventListener('ecoquest:refresh', onRefresh);
   }, [loadQuest]);
 
   async function handleStartQuest() {
@@ -237,8 +241,8 @@ export function QuestDetailView({slug, onNavigate, onUserSync}: QuestDetailViewP
 
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Quest Information */}
-        <div className="space-y-6 lg:col-span-7">
-          <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 space-y-5">
+        <div className="min-w-0 space-y-6 lg:col-span-7">
+          <div className="glass-card rounded-2xl p-4 sm:p-6 space-y-5">
             {quest.image_url && (
               <div className="aspect-[16/9] overflow-hidden rounded-xl bg-[var(--bg-surface-elevated)]">
                 <img
@@ -346,15 +350,15 @@ export function QuestDetailView({slug, onNavigate, onUserSync}: QuestDetailViewP
             </div>
           )}
 
-          <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 space-y-5">
-            <div className="flex items-center justify-between">
+          <div className="glass-card rounded-2xl p-4 sm:p-6 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-display text-lg font-semibold">Bizonyíték feltöltése</h2>
               {quest.user_status === 'available' && (
                 <button
                   type="button"
                   onClick={handleStartQuest}
                   disabled={starting}
-                  className="eq-interactive-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-1.5 text-xs font-semibold hover:bg-[var(--bg-surface-elevated)]"
+                  className="glass-button eq-interactive-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold hover:bg-[var(--bg-surface-elevated)]"
                 >
                   {starting ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -465,7 +469,7 @@ export function QuestDetailView({slug, onNavigate, onUserSync}: QuestDetailViewP
           {latest && (
             <div
               key={latest.id + latest.status}
-              className="eq-animate-card rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 space-y-4"
+              className="glass-card eq-animate-card rounded-2xl p-4 sm:p-6 space-y-4"
             >
               <div className="flex items-center justify-between gap-2">
                 <h3 className="font-display text-base font-semibold">Beküldés eredménye</h3>
@@ -475,7 +479,7 @@ export function QuestDetailView({slug, onNavigate, onUserSync}: QuestDetailViewP
               {latest.has_evidence && (
                 <div className="space-y-2">
                   <img
-                    src={`/api/submissions/${latest.id}/evidence`}
+                    src={apiUrl(`/api/submissions/${latest.id}/evidence`)}
                     alt="Feltöltött bizonyíték"
                     className="max-h-48 w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] object-contain"
                   />

@@ -1,3 +1,14 @@
+import {Capacitor} from '@capacitor/core';
+
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').trim().replace(/\/+$/, '');
+
+export function apiUrl(url: string): string {
+  if (Capacitor.isNativePlatform() && API_BASE_URL && url.startsWith('/api')) {
+    return `${API_BASE_URL}${url}`;
+  }
+  return url;
+}
+
 export async function apiFetch<T>(url: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers);
   if (!headers.has('Content-Type') && !(options.body instanceof FormData)) {
@@ -5,7 +16,7 @@ export async function apiFetch<T>(url: string, options: RequestInit = {}): Promi
   }
   headers.set('X-Requested-With', 'EcoQuest');
 
-  const response = await fetch(url, {
+  const response = await fetch(apiUrl(url), {
     ...options,
     headers,
     credentials: 'include',

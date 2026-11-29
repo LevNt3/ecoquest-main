@@ -18,6 +18,7 @@ import {
   clearSessionCookie,
   extractTokenFromRequest,
   hashPassword,
+  isInappropriateUsername,
   requireCsrfHeader,
   setSessionCookie,
   signSessionToken,
@@ -30,6 +31,30 @@ import {DEFAULT_CLOUDFLARE_MODEL, verifyEvidenceWithCloudflare} from './cloudfla
 
 interface AuthenticatedRequest extends Request {
   user?: UserProfile;
+}
+
+const sseClients = new Map<string, Set<Response>>();
+
+function sendSseEvent(userId: string, event: string, data: unknown): void {
+  const clients = sseClients.get(userId);
+  if (!clients || clients.size === 0) return;
+  const payload = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+  for (const client of clients) {
+    if (!client.writableEnded) {
+      client.write(payload);
+    }
+  }
+}
+
+function broadcastSseEvent(event: string, data: unknown): void {
+  const payload = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+  for (const clients of sseClients.values()) {
+    for (const client of clients) {
+      if (!client.writableEnded) {
+        client.write(payload);
+      }
+    }
+  }
 }
 
 function mapProfile(row: Record<string, unknown>): UserProfile {
@@ -195,6 +220,12 @@ export function createApiRouter(): Router {
     }
     const email = parsed.data.email.trim().toLowerCase();
     const username = parsed.data.username.trim();
+    if (isInappropriateUsername(username)) {
+      res.status(400).json({
+        error: 'Ez a felhasználónév nem engedélyezett kifejezést tartalmaz. Kérjük, válassz másikat.',
+      });
+      return;
+    }
     const existing = db
       .prepare('SELECT id FROM profiles WHERE email = ? OR lower(username) = lower(?)')
       .get(email, username);
@@ -603,15 +634,22 @@ export function createApiRouter(): Router {
     const values: unknown[] = [];
 
     if (parsed.data.username !== undefined) {
+      const nextUsername = parsed.data.username.trim();
+      if (isInappropriateUsername(nextUsername)) {
+        res.status(400).json({
+          error: 'Ez a felhasználónév nem engedélyezett kifejezést tartalmaz. Kérjük, válassz másikat.',
+        });
+        return;
+      }
       const conflict = db
         .prepare('SELECT id FROM profiles WHERE lower(username) = lower(?) AND id != ?')
-        .get(parsed.data.username, req.user!.id);
+        .get(nextUsername, req.user!.id);
       if (conflict) {
         res.status(409).json({error: 'Ez a felhasználónév már foglalt'});
         return;
       }
       updates.push('username = ?');
-      values.push(parsed.data.username.trim());
+      values.push(nextUsername);
     }
     if (parsed.data.theme_preference !== undefined) {
       updates.push('theme_preference = ?');
@@ -881,11 +919,14 @@ export function createApiRouter(): Router {
 
     const rows = db
       .prepare(
-        `SELECT s.*, q.title as quest_title, q.slug as quest_slug, q.category as quest_category,
-                p.username as username
+        `SELECT s.*,
+                COALESCE(q.title, 'Törölt küldetés') as quest_title,
+                q.slug as quest_slug,
+                q.category as quest_category,
+                COALESCE(p.username, 'Törölt felhasználó') as username
          FROM quest_submissions s
-         JOIN quests q ON q.id = s.quest_id
-         JOIN profiles p ON p.id = s.user_id
+         LEFT JOIN quests q ON q.id = s.quest_id
+         LEFT JOIN profiles p ON p.id = s.user_id
          ${whereClause}
          ORDER BY s.created_at DESC LIMIT 100`,
       )
@@ -926,18 +967,189 @@ export function createApiRouter(): Router {
 
     const updated = db
       .prepare(
-        `SELECT s.*, q.title as quest_title, q.slug as quest_slug, p.username as username
+        `SELECT s.*,
+                COALESCE(q.title, 'Törölt küldetés') as quest_title,
+                q.slug as quest_slug,
+                COALESCE(p.username, 'Törölt felhasználó') as username
          FROM quest_submissions s
-         JOIN quests q ON q.id = s.quest_id
-         JOIN profiles p ON p.id = s.user_id
+         LEFT JOIN quests q ON q.id = s.quest_id
+         LEFT JOIN profiles p ON p.id = s.user_id
          WHERE s.id = ?`,
       )
-      .get(sub.id) as Record<string, unknown>;
+      .get(sub.id) as Record<string, unknown> | undefined;
+
+    if (!updated) {
+      res.json({submission: null, reward: result});
+      return;
+    }
+
+    sendSseEvent(String(updated.user_id), 'submission_reviewed', {
+      submissionId: sub.id,
+      questSlug: String(updated.quest_slug || ''),
+      questTitle: String(updated.quest_title || 'Küldetés'),
+      status: result.submissionStatus,
+      xpAwarded: result.xpAwarded,
+      pointsAwarded: result.pointsAwarded,
+      reviewNote: parsed.data.reason.trim(),
+    });
 
     res.json({
       submission: formatSubmission(updated),
       reward: result,
     });
+  });
+
+  router.get('/events', requireAuth, (req: AuthenticatedRequest, res) => {
+    const userId = req.user!.id;
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+    res.flushHeaders?.();
+    res.write(': connected\n\n');
+
+    let clients = sseClients.get(userId);
+    if (!clients) {
+      clients = new Set<Response>();
+      sseClients.set(userId, clients);
+    }
+    clients.add(res);
+
+    const heartbeat = setInterval(() => {
+      if (!res.writableEnded) {
+        res.write(': ping\n\n');
+      }
+    }, 25000);
+
+    req.on('close', () => {
+      clearInterval(heartbeat);
+      const set = sseClients.get(userId);
+      if (set) {
+        set.delete(res);
+        if (set.size === 0) {
+          sseClients.delete(userId);
+        }
+      }
+    });
+  });
+
+  router.get('/leaderboard', requireAuth, (req: AuthenticatedRequest, res) => {
+    const rankedSql = `
+      WITH ranked AS (
+        SELECT
+          p.id,
+          p.username,
+          p.xp,
+          p.level,
+          p.current_streak,
+          COALESCE(c.completed_count, 0) AS completed_count,
+          ROW_NUMBER() OVER (ORDER BY p.xp DESC, p.eco_points DESC, p.created_at ASC) AS rank
+        FROM profiles p
+        LEFT JOIN (
+          SELECT user_id, COUNT(*) AS completed_count
+          FROM quest_submissions
+          WHERE status = 'approved'
+          GROUP BY user_id
+        ) c ON c.user_id = p.id
+      )
+    `;
+
+    const entries = db
+      .prepare(`${rankedSql} SELECT id, username, xp, level, current_streak, completed_count, rank FROM ranked WHERE rank <= 25 ORDER BY rank ASC`)
+      .all() as Array<{
+      id: string;
+      username: string;
+      xp: number;
+      level: number;
+      current_streak: number;
+      completed_count: number;
+      rank: number;
+    }>;
+
+    const currentUser = db
+      .prepare(`${rankedSql} SELECT id, username, xp, level, current_streak, completed_count, rank FROM ranked WHERE id = ?`)
+      .get(req.user!.id) as (typeof entries)[number] | undefined;
+
+    res.json({
+      entries,
+      currentUser: currentUser ?? null,
+    });
+  });
+
+  router.get('/admin/users', requireAdmin, (_req, res) => {
+    const users = db
+      .prepare(
+        `SELECT
+           p.id,
+           p.username,
+           p.email,
+           p.role,
+           p.xp,
+           p.level,
+           p.eco_points,
+           p.current_streak,
+           p.created_at,
+           COALESCE(c.completed_count, 0) AS completed_count
+         FROM profiles p
+         LEFT JOIN (
+           SELECT user_id, COUNT(*) AS completed_count
+           FROM quest_submissions
+           WHERE status = 'approved'
+           GROUP BY user_id
+         ) c ON c.user_id = p.id
+         ORDER BY p.xp DESC, p.created_at DESC`,
+      )
+      .all();
+
+    res.json({users});
+  });
+
+  router.delete('/admin/users/:id', requireAdmin, (req: AuthenticatedRequest, res) => {
+    const targetId = req.params.id;
+    if (targetId === req.user!.id) {
+      res.status(400).json({error: 'A saját adminisztrátori fiókodat nem törölheted.'});
+      return;
+    }
+
+    const target = db.prepare('SELECT id FROM profiles WHERE id = ?').get(targetId) as
+      | {id: string}
+      | undefined;
+    if (!target) {
+      res.status(404).json({error: 'A felhasználó nem található.'});
+      return;
+    }
+
+    const evidenceRows = db
+      .prepare(
+        'SELECT evidence_path FROM quest_submissions WHERE user_id = ? AND evidence_path IS NOT NULL',
+      )
+      .all(target.id) as Array<{evidence_path: string}>;
+
+    for (const row of evidenceRows) {
+      const filePath = path.resolve(EVIDENCE_DIR, path.basename(row.evidence_path));
+      if (fs.existsSync(filePath)) {
+        try {
+          fs.unlinkSync(filePath);
+        } catch {
+          // Ignore already removed evidence files
+        }
+      }
+    }
+
+    const activeStreams = sseClients.get(target.id);
+    if (activeStreams) {
+      for (const stream of activeStreams) {
+        if (!stream.writableEnded) {
+          stream.end();
+        }
+      }
+      sseClients.delete(target.id);
+    }
+
+    db.prepare('DELETE FROM profiles WHERE id = ?').run(target.id);
+    broadcastSseEvent('leaderboard_updated', {deletedUserId: target.id});
+
+    res.json({deleted: true, userId: target.id});
   });
 
   router.get('/admin/quests', requireAdmin, (_req, res) => {
@@ -1036,6 +1248,10 @@ export function createApiRouter(): Router {
       unknown
     >;
     res.json({quest: {...updated, is_active: Boolean(updated.is_active)}});
+  });
+
+  router.use((_req, res) => {
+    res.status(404).json({error: 'Az API-végpont nem található'});
   });
 
   return router;

@@ -22,6 +22,23 @@ async function startServer() {
   app.set('trust proxy', 1);
   app.use(express.json({limit: '8mb'}));
 
+  const CAPACITOR_ORIGINS = new Set(['https://localhost', 'capacitor://localhost']);
+  app.use('/api', (req, res, next) => {
+    const origin = req.headers.origin;
+    if (origin && CAPACITOR_ORIGINS.has(origin)) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Vary', 'Origin');
+      res.setHeader('Access-Control-Allow-Credentials', 'true');
+      res.setHeader('Access-Control-Allow-Methods', 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
+      if (req.method === 'OPTIONS') {
+        res.status(204).end();
+        return;
+      }
+    }
+    next();
+  });
+
   app.use('/api', createApiRouter());
 
   if (process.env.NODE_ENV !== 'production') {

@@ -1,4 +1,18 @@
-import {ArrowRight, Award, Camera, CheckCircle2, Flame, Leaf, ShieldCheck, Zap} from 'lucide-react';
+import {
+  ArrowRight,
+  Award,
+  Bike,
+  Camera,
+  CheckCircle2,
+  Droplets,
+  Flame,
+  Laptop,
+  Layers,
+  Leaf,
+  ShieldCheck,
+  Trophy,
+  Zap,
+} from 'lucide-react';
 import type {AppRoute} from '../components/AppShell';
 
 interface LandingViewProps {
@@ -6,30 +20,62 @@ interface LandingViewProps {
   onNavigate: (route: AppRoute, slug?: string) => void;
 }
 
+const SYSTEM_METRICS = [
+  {
+    value: '13',
+    label: 'kezdő küldetés',
+    icon: Leaf,
+  },
+  {
+    value: '7',
+    label: 'fenntarthatósági kategória',
+    icon: Layers,
+  },
+  {
+    value: '100%',
+    label: 'vásárlásmentes szokások',
+    icon: ShieldCheck,
+  },
+  {
+    value: 'AI + XP',
+    label: 'AI fotóellenőrzés + élő XP ranglista',
+    icon: Trophy,
+  },
+];
+
 const SAMPLE_QUESTS = [
   {
     slug: 'digital-learner',
     title: 'Digitális tanuló',
-    meta: 'Digitális fenntarthatóság · Napi · Könnyű · 20 perc',
+    category: 'Digitális fenntarthatóság',
+    questType: 'Napi',
+    difficulty: 'Könnyű',
+    minutes: '20 perc',
     rewards: '+30 XP · +15 EcoPoints',
     description: 'Írj legalább két oldalnyi tanulási jegyzetet digitálisan eldobható papír helyett.',
-    image: '/src/assets/images/quest_digital_notes_1795617620749.jpg',
+    icon: Laptop,
   },
   {
     slug: 'sustainable-commute',
     title: 'Fenntartható ingázás',
-    meta: 'Fenntartható közlekedés · Napi · Közepes · 30 perc',
+    category: 'Fenntartható közlekedés',
+    questType: 'Napi',
+    difficulty: 'Közepes',
+    minutes: '30 perc',
     rewards: '+50 XP · +25 EcoPoints',
     description: 'Gyalogolj, biciklizz vagy válassz tömegközlekedést egy egyetemi vagy napi úthoz.',
-    image: '/src/assets/images/quest_sustainable_commute_1795617621118.jpg',
+    icon: Bike,
   },
   {
     slug: 'refill-hero',
     title: 'Kulacshős',
-    meta: 'Vízmegőrzés · Napi · Könnyű · 5 perc',
+    category: 'Vízmegőrzés',
+    questType: 'Napi',
+    difficulty: 'Könnyű',
+    minutes: '5 perc',
     rewards: '+25 XP · +10 EcoPoints',
     description: 'Használj újratölthető kulacsot csapnál vagy töltőállomáson az egyszer használatos műanyag palack helyett.',
-    image: null,
+    icon: Droplets,
   },
 ];
 
@@ -43,15 +89,18 @@ const LEVEL_TIERS = [
 
 export function LandingView({isAuthenticated, onNavigate}: LandingViewProps) {
   return (
-    <div className="space-y-20 pb-20">
+    <div className="space-y-16 sm:space-y-20 pb-20">
       {/* Hero Section */}
-      <section className="relative overflow-hidden border-b border-[var(--border-hairline)]">
-        <div className="mx-auto grid max-w-7xl items-stretch gap-10 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:py-20">
-          <div className="flex flex-col justify-center space-y-6 lg:col-span-6">
-            <p className="text-xs font-medium tracking-wide text-[var(--accent-primary)]">
-              Játékosított fenntarthatósági szokások
-            </p>
-            <h1 className="font-display text-4xl font-bold tracking-tight text-balance sm:text-5xl lg:text-6xl">
+      <section className="relative border-b border-[var(--border-hairline)]">
+        <div className="mx-auto grid max-w-7xl items-stretch gap-8 lg:gap-10 px-4 py-10 sm:px-6 lg:grid-cols-12 lg:py-20">
+          <div className="flex min-w-0 flex-col justify-center space-y-6 lg:col-span-6">
+            <div>
+              <span className="glass-pill inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium tracking-wide text-[var(--accent-primary)]">
+                <Leaf className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>Játékosított fenntarthatósági szokások</span>
+              </span>
+            </div>
+            <h1 className="font-display text-3xl font-bold tracking-tight text-balance sm:text-5xl lg:text-6xl break-words">
               Alakítsd a napi öko-lépéseidet mérhető fejlődéssé.
             </h1>
             <p className="max-w-xl text-base leading-relaxed text-[var(--text-secondary)] sm:text-lg">
@@ -81,7 +130,7 @@ export function LandingView({isAuthenticated, onNavigate}: LandingViewProps) {
                   <button
                     type="button"
                     onClick={() => onNavigate('login')}
-                    className="eq-interactive-btn inline-flex min-h-[44px] items-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-5 py-3 text-sm font-semibold hover:bg-[var(--bg-surface-elevated)]"
+                    className="glass-button eq-interactive-btn inline-flex min-h-[44px] items-center rounded-xl px-5 py-3 text-sm font-semibold hover:bg-[var(--bg-surface-elevated)]"
                   >
                     Bejelentkezés
                   </button>
@@ -90,24 +139,63 @@ export function LandingView({isAuthenticated, onNavigate}: LandingViewProps) {
             </div>
           </div>
 
-          <div className="relative overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] lg:col-span-6 min-h-[300px]">
-            <img
-              src="/src/assets/images/hero_eco_canopy_1795617618936.jpg"
-              alt="Modern öko-pavilon mérsékelt égövi lombkoronával körülvéve"
-              referrerPolicy="no-referrer"
-              className="h-full w-full object-cover"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
-            <div className="absolute bottom-5 left-5 right-5 flex flex-wrap items-end justify-between gap-4 text-white">
-              <div>
-                <p className="text-xs text-lime-300">Aktív küldetésrendszer</p>
-                <p className="mt-1 font-display text-lg font-semibold">
-                  13 kezdő küldetés 7 fenntarthatósági kategóriában
+          <div className="glass-card eq-animate-card flex min-w-0 flex-col justify-between gap-5 rounded-2xl p-5 sm:p-6 lg:col-span-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-[var(--accent-primary)]">
+                  Aktív küldetésrendszer
                 </p>
+                <h2 className="font-display text-lg font-semibold sm:text-xl">
+                  Átlátható fejlődés, fotóellenőrzéssel
+                </h2>
               </div>
-              <span className="font-mono-tabular text-sm font-semibold text-lime-300">
-                100% vásárlásmentes szokások
+              <span className="glass-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 shrink-0">
+                <Zap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>Élő rendszer</span>
               </span>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {SYSTEM_METRICS.map((metric) => {
+                const Icon = metric.icon;
+                return (
+                  <div
+                    key={metric.label}
+                    className="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)]/70 p-4 space-y-2"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono-tabular text-xl font-bold text-[var(--accent-primary)]">
+                        {metric.value}
+                      </span>
+                      <Icon className="h-4 w-4 text-[var(--accent-emerald)] shrink-0" aria-hidden="true" />
+                    </div>
+                    <p className="text-xs font-medium leading-snug text-[var(--text-secondary)] break-words">
+                      {metric.label}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)]/70 p-3.5 space-y-2.5 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex min-w-0 items-center gap-2 font-medium text-[var(--text-primary)]">
+                  <Camera className="h-4 w-4 text-[var(--accent-primary)] shrink-0" aria-hidden="true" />
+                  <span className="truncate">Fotóbizonyíték → Cloudflare Workers AI</span>
+                </span>
+                <span className="font-mono-tabular font-semibold text-emerald-700 dark:text-emerald-400 shrink-0">
+                  +50 XP
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-2.5">
+                <span className="inline-flex min-w-0 items-center gap-2 font-medium text-[var(--text-primary)]">
+                  <Flame className="h-4 w-4 text-amber-700 dark:text-amber-400 shrink-0" aria-hidden="true" />
+                  <span className="truncate">UTC napi sorozat + élő XP ranglista</span>
+                </span>
+                <span className="font-mono-tabular font-semibold text-[var(--accent-primary)] shrink-0">
+                  Valós idejű
+                </span>
+              </div>
             </div>
           </div>
         </div>
@@ -141,14 +229,17 @@ export function LandingView({isAuthenticated, onNavigate}: LandingViewProps) {
               icon: ShieldCheck,
               copy: 'A Cloudflare Workers AI kizárólag a látható bizonyítékot értékeli. A bizonytalan beküldések biztonságosan manuális felülvizsgálatra kerülnek.',
             },
-          ].map((item) => {
+          ].map((item, idx) => {
             const Icon = item.icon;
             return (
               <div
                 key={item.step}
-                className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 space-y-3"
+                style={{'--eq-delay': `${idx * 80}ms`} as React.CSSProperties}
+                className="glass-card eq-animate-card min-w-0 rounded-2xl p-5 sm:p-6 space-y-3"
               >
-                <Icon className="h-5 w-5 text-[var(--accent-primary)]" aria-hidden="true" />
+                <span className="glass-pill inline-flex h-10 w-10 items-center justify-center rounded-xl text-[var(--accent-primary)]">
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                </span>
                 <h3 className="font-display text-lg font-semibold">{item.step}</h3>
                 <p className="text-sm leading-relaxed text-[var(--text-secondary)]">{item.copy}</p>
               </div>
@@ -160,7 +251,7 @@ export function LandingView({isAuthenticated, onNavigate}: LandingViewProps) {
       {/* Sample Quests Showcase */}
       <section id="sample-quests" className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="max-w-2xl space-y-2">
+          <div className="min-w-0 max-w-2xl space-y-2">
             <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl text-balance">
               Kezdő fenntarthatósági küldetések
             </h2>
@@ -178,53 +269,52 @@ export function LandingView({isAuthenticated, onNavigate}: LandingViewProps) {
         </div>
 
         <div className="mt-8 grid gap-6 md:grid-cols-3">
-          {SAMPLE_QUESTS.map((quest, idx) => (
-            <article
-              key={quest.slug}
-              style={{'--eq-delay': `${idx * 90}ms`} as React.CSSProperties}
-              className="eq-animate-card flex flex-col overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] transition-[transform,border-color] duration-200 hover:-translate-y-1 hover:border-lime-500/60"
-            >
-              <div className="aspect-[4/3] w-full overflow-hidden bg-[var(--bg-surface-elevated)]">
-                {quest.image ? (
-                  <img
-                    src={quest.image}
-                    alt={quest.title}
-                    referrerPolicy="no-referrer"
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-emerald-950/80 to-lime-950/40 p-6 text-center">
-                    <Leaf className="h-8 w-8 text-lime-400" aria-hidden="true" />
-                    <span className="font-display text-sm font-medium text-emerald-200">
-                      Vízmegőrzési kihívás
+          {SAMPLE_QUESTS.map((quest, idx) => {
+            const Icon = quest.icon;
+            return (
+              <article
+                key={quest.slug}
+                style={{'--eq-delay': `${idx * 90}ms`} as React.CSSProperties}
+                className="glass-card eq-animate-card flex min-w-0 flex-col justify-between rounded-2xl p-5 sm:p-6 space-y-5 transition-[transform,border-color] duration-200 hover:-translate-y-1 hover:border-lime-500/60"
+              >
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="glass-pill inline-flex min-w-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium text-[var(--accent-primary)]">
+                      <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{quest.category}</span>
+                    </span>
+                    <span className="font-mono-tabular text-xs text-[var(--text-secondary)] shrink-0">
+                      {quest.difficulty} · {quest.minutes}
                     </span>
                   </div>
-                )}
-              </div>
-              <div className="flex flex-1 flex-col justify-between p-5 space-y-4">
-                <div className="space-y-2">
-                  <p className="text-xs text-[var(--text-secondary)]">{quest.meta}</p>
-                  <h3 className="font-display text-lg font-semibold">{quest.title}</h3>
-                  <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
-                    {quest.description}
-                  </p>
+
+                  <div className="space-y-2">
+                    <h3 className="font-display text-lg font-semibold break-words">{quest.title}</h3>
+                    <p className="text-sm leading-relaxed text-[var(--text-secondary)] break-words">
+                      {quest.description}
+                    </p>
+                  </div>
                 </div>
-                <p className="font-mono-tabular text-xs font-semibold text-[var(--accent-primary)]">
-                  {quest.rewards}
-                </p>
-              </div>
-            </article>
-          ))}
+
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3.5 text-xs">
+                  <span className="text-[var(--text-secondary)]">{quest.questType}</span>
+                  <span className="font-mono-tabular font-semibold text-[var(--accent-primary)]">
+                    {quest.rewards}
+                  </span>
+                </div>
+              </article>
+            );
+          })}
         </div>
       </section>
 
       {/* XP & Level Preview */}
       <section id="progression" className="mx-auto max-w-7xl px-4 sm:px-6">
-        <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-10">
-          <div className="grid gap-10 lg:grid-cols-12 lg:items-center">
-            <div className="space-y-4 lg:col-span-5">
+        <div className="glass-card rounded-2xl p-5 sm:p-10">
+          <div className="grid gap-8 lg:gap-10 lg:grid-cols-12 lg:items-center">
+            <div className="min-w-0 space-y-4 lg:col-span-5">
               <div className="flex items-center gap-2 text-sm font-medium text-[var(--accent-primary)]">
-                <Zap className="h-4 w-4" aria-hidden="true" />
+                <Zap className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>Kettős jutalmazási rendszer</span>
               </div>
               <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl text-balance">
@@ -234,31 +324,31 @@ export function LandingView({isAuthenticated, onNavigate}: LandingViewProps) {
                 Az XP a hosszú távú környezettudatos fejlődésedet méri, míg az EcoPoints pontok
                 megváltoztathatatlan főkönyvben gyűlnek a jövőbeli digitális jelvényekhez és diákjutalmakhoz.
               </p>
-              <div className="flex items-center gap-6 pt-2 text-sm">
+              <div className="flex flex-wrap items-center gap-4 sm:gap-6 pt-2 text-sm">
                 <span className="inline-flex items-center gap-1.5">
-                  <Flame className="h-4 w-4 text-amber-700 dark:text-amber-500" aria-hidden="true" />
+                  <Flame className="h-4 w-4 text-amber-700 dark:text-amber-500 shrink-0" aria-hidden="true" />
                   <span>UTC napi sorozat + 1 nap türelmi idő</span>
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <Award className="h-4 w-4 text-[var(--accent-emerald)]" aria-hidden="true" />
+                  <Award className="h-4 w-4 text-[var(--accent-emerald)] shrink-0" aria-hidden="true" />
                   <span>8 feloldható eredmény</span>
                 </span>
               </div>
             </div>
 
-            <div className="space-y-3 lg:col-span-7">
+            <div className="min-w-0 space-y-3 lg:col-span-7">
               {LEVEL_TIERS.map((tier, idx) => (
                 <div
                   key={tier.level}
-                  className="flex items-center justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-3"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)]/75 px-4 py-3"
                 >
-                  <div className="flex items-center gap-3">
-                    <span className="font-mono-tabular text-xs font-semibold text-[var(--accent-primary)]">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="font-mono-tabular text-xs font-semibold text-[var(--accent-primary)] shrink-0">
                       {tier.level}. SZINT
                     </span>
-                    <span className="text-sm font-medium">{tier.title}</span>
+                    <span className="truncate text-sm font-medium">{tier.title}</span>
                   </div>
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-3 shrink-0">
                     <div className="hidden sm:block h-1.5 w-28 overflow-hidden rounded-full bg-[var(--bg-surface-elevated)]">
                       <div
                         className="h-full bg-[var(--accent-primary)]"
@@ -278,8 +368,8 @@ export function LandingView({isAuthenticated, onNavigate}: LandingViewProps) {
 
       {/* Environmental Mission */}
       <section id="mission" className="mx-auto max-w-7xl px-4 sm:px-6">
-        <div className="grid gap-8 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-10 lg:grid-cols-12 lg:items-center">
-          <div className="lg:col-span-8 space-y-3">
+        <div className="glass-card grid gap-8 rounded-2xl p-5 sm:p-10 lg:grid-cols-12 lg:items-center">
+          <div className="min-w-0 lg:col-span-8 space-y-3">
             <h2 className="font-display text-2xl font-bold tracking-tight">Környezetvédelmi küldetésünk</h2>
             <p className="text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
               A fenntartható változás apró, ismételhető napi döntésekkel kezdődik — a felesleges lámpák
@@ -288,7 +378,7 @@ export function LandingView({isAuthenticated, onNavigate}: LandingViewProps) {
               épít, vásárlási kényszer, helykövetés és személyes azonosító fotók gyűjtése nélkül.
             </p>
           </div>
-          <div className="lg:col-span-4 flex flex-col gap-2 text-sm text-[var(--text-secondary)]">
+          <div className="min-w-0 lg:col-span-4 flex flex-col gap-2 text-sm text-[var(--text-secondary)]">
             <div className="flex items-center gap-2">
               <CheckCircle2 className="h-4 w-4 text-[var(--accent-emerald)] shrink-0" aria-hidden="true" />
               <span>Privát képtárolás azonnali törléssel</span>

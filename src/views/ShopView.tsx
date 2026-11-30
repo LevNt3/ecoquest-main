@@ -1,5 +1,6 @@
 import {BadgePercent, Bus, Info, Sandwich, Sparkles, Trash2, TreePine, UtensilsCrossed} from 'lucide-react';
 import {useEffect, useRef, useState} from 'react';
+import {createPortal} from 'react-dom';
 import type {UserProfile} from '../shared/types';
 
 interface ShopViewProps {
@@ -164,36 +165,38 @@ export function ShopView({user}: ShopViewProps) {
         })}
       </div>
 
-      {selectedReward && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="shop-modal-title"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setSelectedReward(null);
-          }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
-        >
-          <div className="glass-pill eq-animate-banner w-full max-w-md rounded-2xl p-6 space-y-4">
-            <h3 id="shop-modal-title" className="font-display text-lg font-semibold">
-              {selectedReward.title}
-            </h3>
-            <p className="text-sm text-[var(--text-secondary)]">{selectedReward.description}</p>
-            <p className="text-xs text-amber-800 dark:text-amber-300">
-              Előnézeti elem ({selectedReward.cost} EcoPoints): A beváltás egy későbbi verzióban nyílik
-              meg a jutalmazási partnerek csatlakoztatása után.
-            </p>
-            <button
-              ref={closeButtonRef}
-              type="button"
-              onClick={() => setSelectedReward(null)}
-              className="eq-interactive-btn w-full min-h-[42px] rounded-xl bg-[var(--accent-primary)] px-4 py-2 text-sm font-semibold text-[var(--accent-primary-fg)]"
-            >
-              Előnézet bezárása
-            </button>
-          </div>
-        </div>
-      )}
+      {selectedReward &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="shop-modal-title"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setSelectedReward(null);
+            }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+          >
+            <div className="glass-pill eq-animate-banner w-full max-w-md rounded-2xl p-6 space-y-4">
+              <h3 id="shop-modal-title" className="font-display text-lg font-semibold">
+                {selectedReward.title}
+              </h3>
+              <p className="text-sm text-[var(--text-secondary)]">{selectedReward.description}</p>
+              <p className="text-xs text-amber-800 dark:text-amber-300">
+                Előnézeti elem ({selectedReward.cost} EcoPoints): A beváltás egy későbbi verzióban nyílik
+                meg a jutalmazási partnerek csatlakoztatása után.
+              </p>
+              <button
+                ref={closeButtonRef}
+                type="button"
+                onClick={() => setSelectedReward(null)}
+                className="eq-interactive-btn w-full min-h-[42px] rounded-xl bg-[var(--accent-primary)] px-4 py-2 text-sm font-semibold text-[var(--accent-primary-fg)]"
+              >
+                Előnézet bezárása
+              </button>
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }
